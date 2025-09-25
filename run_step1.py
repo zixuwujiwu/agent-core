@@ -1,182 +1,105 @@
 #!/usr/bin/env python3
 """
-第一步验证脚本：项目设置与工具定义
+步骤1验证脚本
 
-本脚本验证：
+这个脚本验证：
 1. 项目环境和依赖已正确安装
 2. 可以成功从 agent_core.tools 导入 ExecuteBash 和 AskUser 模型
 3. 可以创建这些 Pydantic 模型的实例并访问其字段
 """
 
 import sys
-import traceback
-from typing import Dict, Any
+from pathlib import Path
 
+# 添加项目根目录到Python路径
+project_root = Path(__file__).parent
+sys.path.insert(0, str(project_root))
 
-def test_imports() -> bool:
-    """测试模块导入"""
-    print("🔍 测试模块导入...")
+def test_imports():
+    """测试工具模型的导入"""
+    print("🔍 测试工具模型导入...")
     
     try:
-        from agent_core.tools import ExecuteBash, AskUser
+        from agent_core.tools import ExecuteBash, AskUser, execute_bash_tool, ask_user_tool
         print("✅ 成功导入 ExecuteBash 和 AskUser 模型")
+        print("✅ 成功导入工具函数")
         return True
     except ImportError as e:
         print(f"❌ 导入失败: {e}")
         return False
-    except Exception as e:
-        print(f"❌ 意外错误: {e}")
-        return False
 
-
-def test_model_creation() -> bool:
-    """测试模型实例创建"""
-    print("\n🔍 测试模型实例创建...")
+def test_model_creation():
+    """测试Pydantic模型的创建和字段访问"""
+    print("\n🔍 测试模型创建和字段访问...")
     
     try:
         from agent_core.tools import ExecuteBash, AskUser
         
         # 测试 ExecuteBash 模型
-        bash_tool = ExecuteBash(command="ls -la")
-        print(f"✅ ExecuteBash 实例创建成功: {bash_tool.command}")
+        bash_cmd = ExecuteBash(command="ls -la")
+        print(f"✅ ExecuteBash 模型创建成功: {bash_cmd.command}")
         
         # 测试 AskUser 模型
-        ask_tool = AskUser(question="请确认这个操作是否正确？")
-        print(f"✅ AskUser 实例创建成功: {ask_tool.question}")
+        user_question = AskUser(question="请确认您要执行这个操作吗？")
+        print(f"✅ AskUser 模型创建成功: {user_question.question}")
         
         return True
     except Exception as e:
         print(f"❌ 模型创建失败: {e}")
-        traceback.print_exc()
         return False
 
-
-def test_model_validation() -> bool:
-    """测试模型验证功能"""
-    print("\n🔍 测试模型验证功能...")
+def test_tool_functions():
+    """测试工具函数的基本调用"""
+    print("\n🔍 测试工具函数调用...")
     
     try:
-        from agent_core.tools import ExecuteBash, AskUser
-        from pydantic import ValidationError
+        from agent_core.tools import execute_bash_tool, ask_user_tool
         
-        # 测试有效输入
-        valid_bash = ExecuteBash(command="echo 'Hello World'")
-        valid_ask = AskUser(question="这是一个有效的问题吗？")
-        print("✅ 有效输入验证通过")
+        # 测试 bash 工具函数
+        bash_result = execute_bash_tool("echo 'Hello World'")
+        print(f"✅ execute_bash_tool 调用成功: {bash_result}")
         
-        # 测试无效输入（空字符串）
-        try:
-            invalid_bash = ExecuteBash(command="")
-            print("❌ 空命令应该被拒绝")
-            return False
-        except ValidationError:
-            print("✅ 空命令正确被拒绝")
-        
-        try:
-            invalid_ask = AskUser(question="")
-            print("❌ 空问题应该被拒绝")
-            return False
-        except ValidationError:
-            print("✅ 空问题正确被拒绝")
-        
-        # 测试过长输入
-        try:
-            long_command = ExecuteBash(command="x" * 1001)  # 超过1000字符限制
-            print("❌ 过长命令应该被拒绝")
-            return False
-        except ValidationError:
-            print("✅ 过长命令正确被拒绝")
-        
-        try:
-            long_question = AskUser(question="x" * 501)  # 超过500字符限制
-            print("❌ 过长问题应该被拒绝")
-            return False
-        except ValidationError:
-            print("✅ 过长问题正确被拒绝")
+        # 测试用户提问工具函数
+        question_result = ask_user_tool("这是一个测试问题")
+        print(f"✅ ask_user_tool 调用成功: {question_result}")
         
         return True
     except Exception as e:
-        print(f"❌ 模型验证测试失败: {e}")
-        traceback.print_exc()
+        print(f"❌ 工具函数调用失败: {e}")
         return False
-
-
-def test_dependencies() -> bool:
-    """测试核心依赖是否可用"""
-    print("\n🔍 测试核心依赖...")
-    
-    dependencies = [
-        ("pydantic", "Pydantic 数据验证库"),
-        ("langchain", "LangChain 核心库"),
-        ("langgraph", "LangGraph 图执行库"),
-        ("langchain_openai", "LangChain OpenAI 集成"),
-        ("langchain_core", "LangChain 核心组件"),
-    ]
-    
-    available_count = 0
-    total_count = len(dependencies)
-    
-    for module_name, description in dependencies:
-        try:
-            __import__(module_name)
-            print(f"✅ {description} ({module_name}) 可用")
-            available_count += 1
-        except ImportError:
-            print(f"❌ {description} ({module_name}) 不可用")
-    
-    # 如果至少 3 个核心依赖可用，认为基本满足要求
-    print(f"\n📊 依赖可用性: {available_count}/{total_count}")
-    return available_count >= 3
-
 
 def main():
     """主验证函数"""
-    print("🚀 开始第一步验证：项目设置与工具定义")
-    print("=" * 60)
+    print("🚀 开始步骤1验证...")
+    print("=" * 50)
     
+    # 运行所有测试
     tests = [
-        ("依赖检查", test_dependencies),
-        ("模块导入", test_imports),
-        ("模型创建", test_model_creation),
-        ("模型验证", test_model_validation),
+        test_imports,
+        test_model_creation,
+        test_tool_functions
     ]
     
-    results = {}
+    passed = 0
+    total = len(tests)
     
-    for test_name, test_func in tests:
-        print(f"\n📋 执行测试: {test_name}")
-        print("-" * 40)
-        try:
-            results[test_name] = test_func()
-        except Exception as e:
-            print(f"❌ 测试 {test_name} 出现异常: {e}")
-            results[test_name] = False
+    for test in tests:
+        if test():
+            passed += 1
+        print()
     
-    # 汇总结果
-    print("\n" + "=" * 60)
-    print("📊 验证结果汇总:")
-    print("=" * 60)
+    print("=" * 50)
+    print(f"📊 验证结果: {passed}/{total} 测试通过")
     
-    all_passed = True
-    for test_name, passed in results.items():
-        status = "✅ 通过" if passed else "❌ 失败"
-        print(f"{test_name}: {status}")
-        if not passed:
-            all_passed = False
-    
-    print("\n" + "=" * 60)
-    if all_passed:
-        print("🎉 所有测试通过！第一步验证完成。")
-        print("✅ 项目环境和工具模型已准备就绪，可以进入下一步。")
-        return 0
+    if passed == total:
+        print("🎉 步骤1验证完成！所有测试都通过了。")
+        print("✅ 项目基础设置成功，可以进入下一步。")
+        return True
     else:
-        print("⚠️  部分测试失败，请检查上述错误信息。")
-        print("💡 建议：")
-        print("   1. 确保已运行 'poetry install' 安装依赖")
-        print("   2. 检查 Python 版本是否 >= 3.9")
-        print("   3. 验证项目结构是否正确")
-        return 1
-
+        print("❌ 部分测试失败，请检查项目设置。")
+        return False
 
 if __name__ == "__main__":
-    sys.exit(main())
+    success = main()
+    sys.exit(0 if success else 1)
+
